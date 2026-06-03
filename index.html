@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dépôt KELEKO &amp; FILS — Gestion</title>
+<style>
+  /* ===================== THÈME & BASE ===================== */
+  :root{
+    --bleu:#0b5394; --bleu-fonce:#073763; --vert:#1e8449; --vert-clair:#27ae60;
+    --rouge:#c0392b; --orange:#e67e22; --jaune:#f1c40f;
+    --gris:#6b7280; --gris-clair:#f3f4f6; --bord:#e5e7eb; --texte:#1f2937;
+    --fond:#f7f9fc; --blanc:#ffffff; --ombre:0 1px 3px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:'Segoe UI',Roboto,system-ui,Arial,sans-serif;background:var(--fond);color:var(--texte);font-size:15px;line-height:1.45}
+  h1,h2,h3,h4{margin:0 0 .4em}
+  a{color:var(--bleu)}
+  .hidden{display:none !important}
+
+  /* ===================== CONNEXION ===================== */
+  #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--bleu-fonce),var(--bleu));padding:20px}
+  .login-card{background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);
+    padding:32px 28px;width:100%;max-width:380px;text-align:center}
+  .login-card .logo{font-size:42px}
+  .login-card h1{font-size:20px;color:var(--bleu-fonce)}
+  .login-card p.sub{color:var(--gris);font-size:13px;margin-top:-6px}
+  .login-card input{width:100%;padding:12px;margin:8px 0;border:1px solid var(--bord);border-radius:8px;font-size:15px}
+  .login-card button{width:100%;margin-top:8px}
+  #loginError{color:var(--rouge);font-size:13px;min-height:18px;margin-top:8px}
+
+  /* ===================== STRUCTURE APP ===================== */
+  .app-header{position:sticky;top:0;z-index:30;background:var(--bleu-fonce);color:#fff;
+    display:flex;align-items:center;justify-content:space-between;padding:10px 16px;box-shadow:var(--ombre)}
+  .app-header .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+  .app-header .brand .em{font-size:22px}
+  .app-header .user{display:flex;align-items:center;gap:10px;font-size:13px}
+  .app-header .user .mail{opacity:.85;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .app-nav{position:sticky;top:52px;z-index:20;background:var(--bleu);display:flex;gap:4px;
+    padding:6px 8px;overflow-x:auto;box-shadow:var(--ombre)}
+  .nav-btn{background:transparent;color:#dbe9f7;border:none;padding:9px 14px;border-radius:8px;
+    cursor:pointer;font-size:14px;white-space:nowrap;font-weight:600}
+  .nav-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+  .nav-btn.active{background:#fff;color:var(--bleu-fonce)}
+
+  .app-main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+  .section{display:none}
+
+  /* ===================== COMPOSANTS ===================== */
+  .card{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:var(--ombre)}
+  .card h2,.card h3{display:flex;align-items:center;gap:8px}
+  .row{display:flex;flex-wrap:wrap;gap:12px}
+  .row > *{flex:1 1 0}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .toolbar .spacer{flex:1}
+  .muted{color:var(--gris);font-size:13px}
+  .right{text-align:right}
+  .center{text-align:center}
+
+  .btn{background:var(--bleu);color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;
+    font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.green{background:var(--vert)}
+  .btn.red{background:var(--rouge)}
+  .btn.orange{background:var(--orange)}
+  .btn.ghost{background:#eef2f7;color:var(--texte)}
+  .btn.sm{padding:6px 10px;font-size:13px;border-radius:6px}
+  .btn.block{width:100%;justify-content:center}
+  .icon-btn{background:none;border:none;cursor:pointer;font-size:16px;padding:4px 6px;border-radius:6px}
+  .icon-btn:hover{background:var(--gris-clair)}
+
+  input,select,textarea{font-family:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--bord);
+    border-radius:8px;width:100%;background:#fff;color:var(--texte)}
+  label{font-size:13px;font-weight:600;color:#374151;display:block;margin:8px 0 3px}
+  .field{margin-bottom:6px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--bord);white-space:nowrap}
+  th{background:var(--gris-clair);font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:#4b5563}
+  td.num,th.num{text-align:right}
+  .table-wrap{overflow-x:auto}
+  tr.alert-row{background:#fdecea}
+  tr.warn-row{background:#fef9e7}
+
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .badge.ok{background:#e8f6ee;color:var(--vert)}
+  .badge.warn{background:#fef5e0;color:#b9770e}
+  .badge.danger{background:#fdecea;color:var(--rouge)}
+  .badge.blue{background:#e7f0fb;color:var(--bleu)}
+  .badge.gray{background:#eef0f2;color:var(--gris)}
+
+  /* Statistiques (dashboard) */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:14px;box-shadow:var(--ombre);
+    border-left:5px solid var(--bleu)}
+  .stat .lbl{font-size:12px;color:var(--gris);text-transform:uppercase;font-weight:700}
+  .stat .val{font-size:22px;font-weight:800;margin-top:4px}
+  .stat.green{border-left-color:var(--vert)}
+  .stat.red{border-left-color:var(--rouge)}
+  .stat.orange{border-left-color:var(--orange)}
+  .stat.purple{border-left-color:#7d3c98}
+
+  /* Modale */
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;
+    justify-content:center;z-index:50;padding:14px}
+  .modal-box{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:92vh;overflow:auto;
+    padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .modal-box h3{font-size:18px;color:var(--bleu-fonce);margin-bottom:14px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  /* Toast */
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;
+    padding:12px 18px;border-radius:10px;font-size:14px;z-index:80;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+  #toast.show{opacity:1}
+  #toast.err{background:var(--rouge)}
+  #toast.ok{background:var(--vert)}
+
+  .tour-item-row{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+  .ret-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px;font-size:13px}
+  .ret-row .h{font-weight:700;color:#4b5563}
+
+  .pill-filter{display:flex;gap:6px;flex-wrap:wrap}
+  .pill-filter button{background:#eef2f7;border:none;padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:600}
+  .pill-filter button.active{background:var(--bleu);color:#fff}
+
+  .chart-box{position:relative;height:300px}
+  #configWarning{max-width:640px;margin:60px auto;padding:24px;background:#fff;border-radius:12px;box-shadow:var(--ombre);border-left:6px solid var(--rouge)}
+
+  @media (max-width:600px){
+    .grid2{grid-template-columns:1fr}
+    .app-header .user .mail{display:none}
+    .stat .val{font-size:19px}
+  }
+
+  /* ===================== IMPRESSION / PDF ===================== */
+  @media print{
+    .app-header,.app-nav,.no-print,#toast{display:none !important}
+    .section{display:none !important}
+    #section-rapports{display:block !important}
+    body{background:#fff}
+    .app-main{padding:0;max-width:100%}
+    .card{box-shadow:none;border:1px solid #ccc;page-break-inside:avoid}
+  }
+</style>
+
+<!-- ===== Firebase (SDK compat via CDN) ===== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<!-- ===== Graphiques ===== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<!-- ===== Clés Firebase ===== -->
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<!-- ================= AVERTISSEMENT CONFIG MANQUANTE ================= -->
+<div id="configWarning" class="hidden">
+  <h2>⚙️ Configuration Firebase manquante</h2>
+  <p>Le fichier <code>firebase-config.js</code> ne contient pas encore vos clés Firebase.</p>
+  <p>Ouvrez <code>firebase-config.js</code> et collez vos clés (voir <strong>README.md, étape 4</strong>), puis rechargez la page.</p>
+</div>
+
+<!-- ================= ÉCRAN DE CONNEXION ================= -->
+<div id="loginScreen" class="hidden">
+  <form class="login-card" onsubmit="doLogin(event)">
+    <div class="logo">🍾</div>
+    <h1>Dépôt KELEKO &amp; FILS</h1>
+    <p class="sub">Gestion des stocks &amp; comptabilité</p>
+    <input id="loginEmail" type="email" placeholder="Adresse e-mail" autocomplete="username" required />
+    <input id="loginPwd" type="password" placeholder="Mot de passe" autocomplete="current-password" required />
+    <button class="btn block green" type="submit">Se connecter</button>
+    <div id="loginError"></div>
+  </form>
+</div>
+
+<!-- ================= APPLICATION ================= -->
+<div id="app" class="hidden">
+  <header class="app-header">
+    <div class="brand"><span class="em">🍾</span> KELEKO &amp; FILS</div>
+    <div class="user">
+      <span class="mail" id="userMail"></span>
+      <button class="btn sm red" onclick="doLogout()">Déconnexion</button>
+    </div>
+  </header>
+
+  <nav class="app-nav" id="navBar">
+    <button class="nav-btn active" data-section="dashboard" onclick="showSection('dashboard')">📊 Tableau de bord</button>
+    <button class="nav-btn" data-section="stocks"   onclick="showSection('stocks')">📦 Stocks</button>
+    <button class="nav-btn" data-section="ventes"    onclick="showSection('ventes')">🛒 Ventes</button>
+    <button class="nav-btn" data-section="livreurs"  onclick="showSection('livreurs')">🚚 Livreurs</button>
+    <button class="nav-btn" data-section="depenses"  onclick="showSection('depenses')">💸 Dépenses</button>
+    <button class="nav-btn" data-section="vehicules" onclick="showSection('vehicules')">🚐 Véhicules</button>
+    <button class="nav-btn" data-section="rapports"  onclick="showSection('rapports')">📈 Rapports</button>
+  </nav>
+
+  <main class="app-main">
+    <section id="section-dashboard" class="section"></section>
+    <section id="section-stocks"    class="section"></section>
+    <section id="section-ventes"    class="section"></section>
+    <section id="section-livreurs"  class="section"></section>
+    <section id="section-depenses"  class="section"></section>
+    <section id="section-vehicules" class="section"></section>
+    <section id="section-rapports"  class="section"></section>
+  </main>
+</div>
+
+<!-- ================= MODALE & TOAST ================= -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* =======================================================================
+   ÉTAT GLOBAL
+   ======================================================================= */
+let auth, db;
+let unsubs = [];
+let currentSection = 'dashboard';
+let chartBar = null, chartLine = null;
+let productFilter = '';
+let depenseFilter = 'all';
+let venteFilter = 'all';
+
+const state = {
+  user:null, products:[], drivers:[], vehicles:[],
+  stockEntries:[], tours:[], directSales:[], expenses:[], payrolls:[]
+};
+
+const CATEGORIES_DEP_GEN = ['Eau','Électricité','Divers'];
+const SOUS_TYPES_VEH = ['Carburant','Entretien / Réparation','Immatriculation'];
+
+/* =======================================================================
+   OUTILS
+   ======================================================================= */
+function fcfa(n){ n = Math.round(Number(n)||0); return n.toLocaleString('fr-FR') + ' FCFA'; }
+function nb(n){ return (Math.round(Number(n)||0)).toLocaleString('fr-FR'); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function $(id){ return document.getElementById(id); }
+function val(id){ const e=$(id); return e?e.value.trim():''; }
+function numv(id){ const e=$(id); return e?Number(e.value)||0:0; }
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ const x=new Date(d); return x.getFullYear()+'-'+pad2(x.getMonth()+1)+'-'+pad2(x.getDate()); }
+function todayYMD(){ return ymd(new Date()); }
+function lastDay(y,m){ return new Date(y, m, 0).getDate(); } // m = 1..12
+function monthRange(y,m){ return { start:`${y}-${pad2(m)}-01`, end:`${y}-${pad2(m)}-${pad2(lastDay(y,m))}` }; }
+function quinzaineRange(y,m,q){
+  return q===1 ? { start:`${y}-${pad2(m)}-01`, end:`${y}-${pad2(m)}-15` }
+               : { start:`${y}-${pad2(m)}-16`, end:`${y}-${pad2(m)}-${pad2(lastDay(y,m))}` };
+}
+function inRange(dateStr, r){ return dateStr && dateStr>=r.start && dateStr<=r.end; }
+function frDate(s){ if(!s) return '—'; const p=String(s).slice(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:s; }
+function frDateTime(iso){ if(!iso) return '—'; const d=new Date(iso); return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+function toast(msg, type){ const t=$('toast'); t.textContent=msg; t.className='show '+(type||''); setTimeout(()=>t.className='',2600); }
+function ok(m){ toast(m,'ok'); }
+function err(m){ toast(m,'err'); }
+
+function ts(){ return firebase.firestore.FieldValue.serverTimestamp(); }
+function inc(n){ return firebase.firestore.FieldValue.increment(n); }
+
+function findProduct(id){ return state.products.find(p=>p.id===id); }
+function findDriver(id){ return state.drivers.find(d=>d.id===id); }
+function findVehicle(id){ return state.vehicles.find(v=>v.id===id); }
+
+/* =======================================================================
+   INITIALISATION FIREBASE & AUTH
+   ======================================================================= */
+function startApp(){
+  if(typeof firebaseConfig==='undefined' || !firebaseConfig.apiKey || /VOTRE_/.test(firebaseConfig.apiKey)){
+    $('configWarning').classList.remove('hidden');
+    return;
+  }
+  try{
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db   = firebase.firestore();
+  }catch(e){
+    $('configWarning').classList.remove('hidden');
+    $('configWarning').querySelector('p').textContent = 'Erreur d\'initialisation : '+e.message;
+    return;
+  }
+
+  auth.onAuthStateChanged(user=>{
+    if(user){
+      state.user = user;
+      $('userMail').textContent = user.email;
+      $('loginScreen').classList.add('hidden');
+      $('app').classList.remove('hidden');
+      startListeners();
+      showSection('dashboard');
+    }else{
+      state.user = null;
+      stopListeners();
+      $('app').classList.add('hidden');
+      $('loginScreen').classList.remove('hidden');
+    }
+  });
+}
+
+function doLogin(e){
+  e.preventDefault();
+  $('loginError').textContent='';
+  auth.signInWithEmailAndPassword(val('loginEmail'), val('loginPwd'))
+    .catch(error=>{
+      const map={
+        'auth/invalid-credential':'E-mail ou mot de passe incorrect.',
+        'auth/wrong-password':'Mot de passe incorrect.',
+        'auth/user-not-found':'Aucun compte pour cet e-mail.',
+        'auth/invalid-email':'Adresse e-mail invalide.',
+        'auth/too-many-requests':'Trop de tentatives. Réessayez plus tard.',
+        'auth/network-request-failed':'Pas de connexion internet.'
+      };
+      $('loginError').textContent = map[error.code] || error.message;
+    });
+}
+function doLogout(){ if(confirm('Se déconnecter ?')) auth.signOut(); }
+
+/* =======================================================================
+   ÉCOUTEURS TEMPS RÉEL FIRESTORE
+   ======================================================================= */
+function startListeners(){
+  stopListeners();
+  const cols = ['products','drivers','vehicles','stockEntries','tours','directSales','expenses','payrolls'];
+  cols.forEach(col=>{
+    const u = db.collection(col).onSnapshot(snap=>{
+      state[col] = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      renderDashboard();
+      renderCurrentSection();
+    }, e=> console.error('Firestore '+col, e));
+    unsubs.push(u);
+  });
+}
+function stopListeners(){ unsubs.forEach(u=>{try{u()}catch(e){}}); unsubs=[]; }
+
+/* =======================================================================
+   NAVIGATION
+   ======================================================================= */
+function showSection(name){
+  currentSection = name;
+  document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+  const sec = $('section-'+name); if(sec) sec.style.display='block';
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.section===name));
+  renderCurrentSection();
+  window.scrollTo(0,0);
+}
+function renderCurrentSection(){
+  switch(currentSection){
+    case 'dashboard': renderDashboard(); break;
+    case 'stocks':    renderStocks();    break;
+    case 'ventes':    renderVentes();    break;
+    case 'livreurs':  renderLivreurs();  break;
+    case 'depenses':  renderDepenses();  break;
+    case 'vehicules': renderVehicules(); break;
+    case 'rapports':  renderRapports();  break;
+  }
+}
+
+/* =======================================================================
+   MODALE
+   ======================================================================= */
+function openModal(html){ $('modalBox').innerHTML = html; $('modalOverlay').style.display='flex'; }
+function closeModal(){ $('modalOverlay').style.display='none'; $('modalBox').innerHTML=''; }
+
+function productOptions(selId){
+  return state.products.slice().sort((a,b)=>(a.nom||'').localeCompare(b.nom||''))
+    .map(p=>`<option value="${p.id}" ${p.id===selId?'selected':''}>${esc(p.nom)} (stock ${nb(p.stock)})</option>`).join('');
+}
+function driverOptions(selId){
+  return state.drivers.slice().sort((a,b)=>(a.nom||'').localeCompare(b.nom||''))
+    .map(d=>`<option value="${d.id}" ${d.id===selId?'selected':''}>${esc(d.prenom||'')} ${esc(d.nom)}</option>`).join('');
+}
+function vehicleOptions(selId, usage){
+  return state.vehicles.filter(v=>!usage||v.usage===usage)
+    .map(v=>`<option value="${v.id}" ${v.id===selId?'selected':''}>${esc(v.nom)}</option>`).join('');
+}
+
+/* =======================================================================
+   CALCULS COMPTABLES
+   ======================================================================= */
+// Chiffre de ventes encaissé d'un livreur sur une période (tournées terminées)
+function driverSalesInRange(driverId, r){
+  return state.tours
+    .filter(t=>t.driverId===driverId && t.status==='termine' && inRange(t.dateComptable, r))
+    .reduce((s,t)=>s+(Number(t.montantEncaisse)||0),0);
+}
+function payrollDone(driverId,y,m,q){
+  const id = `${driverId}_${y}_${pad2(m)}_${q}`;
+  return state.payrolls.find(p=>p.id===id);
+}
+// Données financières consolidées d'une période (mois ou plage)
+function financials(r){
+  const ventesTours = state.tours.filter(t=>t.status==='termine' && inRange(t.dateComptable,r))
+    .reduce((s,t)=>s+(Number(t.montantEncaisse)||0),0);
+  const ventesDirectes = state.directSales.filter(v=>inRange(v.date,r))
+    .reduce((s,v)=>s+(Number(v.montant)||0),0);
+  const ventes = ventesTours + ventesDirectes;
+  const achats = state.stockEntries.filter(e=>inRange(e.date,r))
+    .reduce((s,e)=>s+(Number(e.montant)||0),0);
+  const exp = type => state.expenses.filter(x=>x.type===type && inRange(x.date,r))
+    .reduce((s,x)=>s+(Number(x.montant)||0),0);
+  const depGen = exp('generale');
+  const depVeh = state.expenses.filter(x=>x.type==='vehicule' && inRange(x.date,r))
+    .reduce((s,x)=>s+(Number(x.montant)||0),0);
+  const salaires = exp('salaire');
+  const benefice = ventes - achats - depGen - depVeh - salaires;
+  return { ventes, ventesTours, ventesDirectes, achats, depGen, depVeh, salaires, benefice };
+}
+
+/* =======================================================================
+   TABLEAU DE BORD
+   ======================================================================= */
+function renderDashboard(){
+  const sec = $('section-dashboard'); if(!sec) return;
+  const now = new Date(), y=now.getFullYear(), m=now.getMonth()+1;
+  const f = financials(monthRange(y,m));
+  const low = state.products.filter(p=>(Number(p.stock)||0) <= (Number(p.seuil)||0));
+  const rupture = state.products.filter(p=>(Number(p.stock)||0)<=0);
+  const activeTours = state.tours.filter(t=>t.status==='en_cours');
+
+  // Salaires à payer (quinzaine en cours)
+  const q = now.getDate()<=15 ? 1 : 2;
+  const r = quinzaineRange(y,m,q);
+  let salTotal=0, salList=[];
+  state.drivers.forEach(d=>{
+    const ca = driverSalesInRange(d.id, r);
+    const sal = Math.round(ca*0.02);
+    const paid = payrollDone(d.id,y,m,q);
+    if(sal>0 && !paid){ salTotal+=sal; salList.push({d,ca,sal}); }
+  });
+
+  sec.innerHTML = `
+    <h2 style="margin:4px 0 14px">📊 Tableau de bord — ${MOIS[m-1]} ${y}</h2>
+    <div class="stats">
+      <div class="stat red">     <div class="lbl">Stock critique</div><div class="val">${low.length}</div><div class="muted">${rupture.length} en rupture</div></div>
+      <div class="stat green">   <div class="lbl">CA du mois</div><div class="val">${nb(f.ventes)}</div><div class="muted">FCFA</div></div>
+      <div class="stat ${f.benefice>=0?'':'red'}"><div class="lbl">Bénéfice du mois</div><div class="val">${nb(f.benefice)}</div><div class="muted">FCFA</div></div>
+      <div class="stat orange">  <div class="lbl">Tournées en cours</div><div class="val">${activeTours.length}</div><div class="muted">livreur(s) en route</div></div>
+      <div class="stat purple">  <div class="lbl">Salaires à payer</div><div class="val">${nb(salTotal)}</div><div class="muted">quinzaine en cours</div></div>
+    </div>
+
+    <div class="row" style="margin-top:16px">
+      <div class="card" style="flex:1 1 320px">
+        <h3>⚠️ Stock faible / rupture</h3>
+        ${low.length? `<div class="table-wrap"><table>
+          <tr><th>Produit</th><th class="num">Stock</th><th>État</th></tr>
+          ${low.sort((a,b)=>(a.stock||0)-(b.stock||0)).map(p=>`<tr class="${(p.stock||0)<=0?'alert-row':'warn-row'}">
+            <td>${esc(p.nom)}</td><td class="num">${nb(p.stock)} ${esc(p.unite||'')}</td>
+            <td>${(p.stock||0)<=0?'<span class="badge danger">Rupture</span>':'<span class="badge warn">Faible</span>'}</td></tr>`).join('')}
+        </table></div>` : '<p class="muted">Aucune alerte. Tous les stocks sont au-dessus du seuil. 👍</p>'}
+      </div>
+
+      <div class="card" style="flex:1 1 320px">
+        <h3>🚚 Tournées en cours</h3>
+        ${activeTours.length? `<div class="table-wrap"><table>
+          <tr><th>Livreur</th><th>Véhicule</th><th>Départ</th><th></th></tr>
+          ${activeTours.map(t=>`<tr>
+            <td>${esc(t.driverNom)}</td><td>${esc(t.vehiculeNom||'—')}</td><td>${frDateTime(t.dateDepart)}</td>
+            <td><button class="btn sm green" onclick="openReturnModal('${t.id}')">Retour</button></td></tr>`).join('')}
+        </table></div>` : '<p class="muted">Aucune tournée en cours.</p>'}
+      </div>
+    </div>
+
+    ${salList.length? `<div class="card">
+      <h3>💵 Salaires à payer — ${q===1?'1ère':'2ème'} quinzaine</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Livreur</th><th class="num">Ventes quinzaine</th><th class="num">Salaire (2%)</th></tr>
+        ${salList.map(x=>`<tr><td>${esc(x.d.prenom||'')} ${esc(x.d.nom)}</td><td class="num">${fcfa(x.ca)}</td><td class="num"><strong>${fcfa(x.sal)}</strong></td></tr>`).join('')}
+      </table></div>
+      <p class="muted" style="margin-top:8px">Réglez les salaires dans l'onglet <strong>Livreurs → Paie</strong>.</p>
+    </div>`:''}
+  `;
+}
+
+/* =======================================================================
+   STOCKS — Catalogue, réapprovisionnement, alertes
+   ======================================================================= */
+function renderStocks(){
+  const sec=$('section-stocks'); if(!sec) return;
+  const f = productFilter.toLowerCase();
+  const list = state.products
+    .filter(p=>!f || (p.nom||'').toLowerCase().includes(f) || (p.categorie||'').toLowerCase().includes(f))
+    .sort((a,b)=>(a.categorie||'').localeCompare(b.categorie||'')||(a.nom||'').localeCompare(b.nom||''));
+
+  const entries = state.stockEntries.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,25);
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">📦 Catalogue & stock</h2>
+        <span class="spacer"></span>
+        <button class="btn green" onclick="openStockEntryModal()">⬇️ Réapprovisionnement</button>
+        <button class="btn" onclick="openProductModal('')">➕ Nouvelle boisson</button>
+      </div>
+      <input type="search" placeholder="🔎 Rechercher une boisson ou une catégorie…" value="${esc(productFilter)}"
+        oninput="productFilter=this.value;renderStocks();this.focus()" style="margin-bottom:12px"/>
+      <p class="muted">${list.length} référence(s) affichée(s) — ${state.products.length} au total.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Produit</th><th>Catégorie</th><th>Unité</th><th class="num">Prix achat</th><th class="num">Prix vente</th>
+            <th class="num">Stock</th><th>État</th><th></th></tr>
+        ${list.length? list.map(p=>{
+          const s=Number(p.stock)||0, seuil=Number(p.seuil)||0;
+          const etat = s<=0? '<span class="badge danger">Rupture</span>' : s<=seuil? '<span class="badge warn">Faible</span>' : '<span class="badge ok">OK</span>';
+          const cls = s<=0?'alert-row':(s<=seuil?'warn-row':'');
+          return `<tr class="${cls}">
+            <td>${esc(p.nom)}</td><td>${esc(p.categorie||'—')}</td><td>${esc(p.unite||'—')}</td>
+            <td class="num">${nb(p.prixAchat)}</td><td class="num">${nb(p.prixVente)}</td>
+            <td class="num"><strong>${nb(s)}</strong></td><td>${etat}</td>
+            <td class="right">
+              <button class="icon-btn" title="Modifier" onclick="openProductModal('${p.id}')">✏️</button>
+              <button class="icon-btn" title="Supprimer" onclick="deleteProduct('${p.id}')">🗑️</button>
+            </td></tr>`;
+        }).join('') : '<tr><td colspan="8" class="center muted">Aucune boisson. Cliquez sur « Nouvelle boisson ».</td></tr>'}
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h3>📜 Historique des réapprovisionnements (25 derniers)</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Date</th><th>Produit</th><th class="num">Quantité</th><th class="num">Prix achat</th><th class="num">Montant</th><th>Véhicule</th></tr>
+        ${entries.length? entries.map(e=>`<tr>
+          <td>${frDate(e.date)}</td><td>${esc(e.productNom)}</td><td class="num">${nb(e.quantite)}</td>
+          <td class="num">${nb(e.prixAchat)}</td><td class="num">${fcfa(e.montant)}</td><td>${esc(e.vehiculeNom||'—')}</td></tr>`).join('')
+          : '<tr><td colspan="6" class="center muted">Aucun réapprovisionnement enregistré.</td></tr>'}
+      </table></div>
+    </div>`;
+}
+
+function openProductModal(id){
+  const p = id? findProduct(id) : null;
+  const cats = [...new Set(state.products.map(x=>x.categorie).filter(Boolean))];
+  openModal(`
+    <h3>${p?'✏️ Modifier':'➕ Nouvelle'} boisson</h3>
+    <form onsubmit="saveProduct(event,'${id||''}')">
+      <div class="field"><label>Nom *</label><input id="pNom" value="${esc(p?.nom||'')}" required></div>
+      <div class="grid2">
+        <div class="field"><label>Catégorie</label>
+          <input id="pCat" list="catList" value="${esc(p?.categorie||'')}" placeholder="Bière, Soda, Eau…">
+          <datalist id="catList">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+        <div class="field"><label>Unité</label><input id="pUnite" value="${esc(p?.unite||'Casier')}" placeholder="Casier, Carton, Bouteille…"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Prix d'achat (FCFA)</label><input id="pAchat" type="number" min="0" value="${p?.prixAchat??''}"></div>
+        <div class="field"><label>Prix de vente gros (FCFA)</label><input id="pVente" type="number" min="0" value="${p?.prixVente??''}"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Stock actuel</label><input id="pStock" type="number" min="0" value="${p?.stock??0}" ${p?'':'placeholder="0"'}></div>
+        <div class="field"><label>Seuil d'alerte (stock faible)</label><input id="pSeuil" type="number" min="0" value="${p?.seuil??10}"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Enregistrer</button>
+      </div>
+    </form>`);
+}
+async function saveProduct(e,id){
+  e.preventDefault();
+  const data = {
+    nom:val('pNom'), categorie:val('pCat'), unite:val('pUnite'),
+    prixAchat:numv('pAchat'), prixVente:numv('pVente'),
+    stock:numv('pStock'), seuil:numv('pSeuil'), updatedAt:ts()
+  };
+  if(!data.nom){ err('Le nom est obligatoire.'); return; }
+  try{
+    if(id){ await db.collection('products').doc(id).update(data); ok('Boisson modifiée.'); }
+    else { data.createdAt=ts(); await db.collection('products').add(data); ok('Boisson ajoutée.'); }
+    closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+async function deleteProduct(id){
+  const p=findProduct(id);
+  if(!confirm(`Supprimer « ${p?.nom} » du catalogue ?`)) return;
+  try{ await db.collection('products').doc(id).delete(); ok('Boisson supprimée.'); }
+  catch(ex){ err('Erreur : '+ex.message); }
+}
+
+function openStockEntryModal(){
+  if(!state.products.length){ err('Ajoutez d\'abord des boissons au catalogue.'); return; }
+  openModal(`
+    <h3>⬇️ Réapprovisionnement (entrée de stock)</h3>
+    <form onsubmit="saveStockEntry(event)">
+      <div class="field"><label>Boisson *</label><select id="seProd" onchange="seFillPrice()" required>${productOptions()}</select></div>
+      <div class="grid2">
+        <div class="field"><label>Quantité reçue *</label><input id="seQte" type="number" min="1" required></div>
+        <div class="field"><label>Prix d'achat unitaire (FCFA)</label><input id="sePrix" type="number" min="0"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input id="seDate" type="date" value="${todayYMD()}"></div>
+        <div class="field"><label>Véhicule de ravitaillement</label>
+          <select id="seVeh"><option value="">— Aucun —</option>${vehicleOptions('','ravitaillement')}</select></div>
+      </div>
+      <p class="muted">Le stock du dépôt sera <strong>augmenté</strong> immédiatement.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Valider l'entrée</button>
+      </div>
+    </form>`);
+  seFillPrice();
+}
+function seFillPrice(){ const p=findProduct(val('seProd')); if(p && !$('sePrix').value) $('sePrix').value=p.prixAchat||''; }
+async function saveStockEntry(e){
+  e.preventDefault();
+  const p=findProduct(val('seProd')); const qte=numv('seQte'); const prix=numv('sePrix');
+  if(!p||qte<=0){ err('Sélection invalide.'); return; }
+  const veh=findVehicle(val('seVeh'));
+  try{
+    const batch=db.batch();
+    const ref=db.collection('stockEntries').doc();
+    batch.set(ref,{ productId:p.id, productNom:p.nom, quantite:qte, prixAchat:prix, montant:qte*prix,
+      date:val('seDate')||todayYMD(), vehiculeId:veh?.id||null, vehiculeNom:veh?.nom||null, createdAt:ts() });
+    batch.update(db.collection('products').doc(p.id), { stock:inc(qte) });
+    await batch.commit();
+    ok('Stock réapprovisionné.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* =======================================================================
+   VENTES — Tournées (chargement / retour) + ventes directes + CA
+   ======================================================================= */
+function renderVentes(){
+  const sec=$('section-ventes'); if(!sec) return;
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, today=todayYMD();
+  const caJour = financials({start:today,end:today}).ventes;
+  const caMois = financials(monthRange(y,m)).ventes;
+  const caAn   = financials({start:`${y}-01-01`,end:`${y}-12-31`}).ventes;
+  const active = state.tours.filter(t=>t.status==='en_cours');
+
+  // Historique consolidé
+  let hist = [];
+  state.tours.filter(t=>t.status==='termine').forEach(t=>hist.push({
+    date:t.dateComptable, type:'Tournée', label:`${t.driverNom}`, detail:t.vehiculeNom||'', montant:Number(t.montantEncaisse)||0 }));
+  state.directSales.forEach(v=>hist.push({
+    date:v.date, type:'Vente directe', label:v.client||'Client', detail:v.productNom||'', montant:Number(v.montant)||0 }));
+  if(venteFilter==='tour') hist=hist.filter(h=>h.type==='Tournée');
+  if(venteFilter==='direct') hist=hist.filter(h=>h.type==='Vente directe');
+  hist.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  hist = hist.slice(0,40);
+
+  sec.innerHTML = `
+    <div class="stats" style="margin-bottom:16px">
+      <div class="stat green"><div class="lbl">CA aujourd'hui</div><div class="val">${nb(caJour)}</div><div class="muted">FCFA</div></div>
+      <div class="stat"><div class="lbl">CA du mois</div><div class="val">${nb(caMois)}</div><div class="muted">${MOIS[m-1]}</div></div>
+      <div class="stat purple"><div class="lbl">CA de l'année</div><div class="val">${nb(caAn)}</div><div class="muted">${y}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">🚚 Tournées des livreurs</h2><span class="spacer"></span>
+        <button class="btn" onclick="openLoadModal()">🌅 Charger un véhicule (départ)</button>
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>Livreur</th><th>Véhicule</th><th>Départ</th><th class="num">Produits chargés</th><th>Statut</th><th></th></tr>
+        ${active.length? active.map(t=>{
+          const tot=(t.items||[]).reduce((s,i)=>s+(i.quantiteChargee||0),0);
+          return `<tr>
+            <td>${esc(t.driverNom)}</td><td>${esc(t.vehiculeNom||'—')}</td><td>${frDateTime(t.dateDepart)}</td>
+            <td class="num">${nb(tot)}</td><td><span class="badge blue">En cours</span></td>
+            <td class="right">
+              <button class="btn sm green" onclick="openReturnModal('${t.id}')">🌙 Retour</button>
+              <button class="icon-btn" title="Annuler la tournée" onclick="cancelTour('${t.id}')">🗑️</button>
+            </td></tr>`;
+        }).join('') : '<tr><td colspan="6" class="center muted">Aucune tournée en cours. Cliquez sur « Charger un véhicule ».</td></tr>'}
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">🛒 Ventes directes au dépôt</h2><span class="spacer"></span>
+        <button class="btn green" onclick="openDirectSaleModal()">➕ Vente directe</button>
+      </div>
+      <p class="muted">Ventes faites directement au dépôt (non comptabilisées dans le chiffre des livreurs).</p>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h3 style="margin:0">📜 Historique des ventes (40 dernières)</h3><span class="spacer"></span>
+        <div class="pill-filter">
+          <button class="${venteFilter==='all'?'active':''}" onclick="venteFilter='all';renderVentes()">Tout</button>
+          <button class="${venteFilter==='tour'?'active':''}" onclick="venteFilter='tour';renderVentes()">Tournées</button>
+          <button class="${venteFilter==='direct'?'active':''}" onclick="venteFilter='direct';renderVentes()">Directes</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>Date</th><th>Type</th><th>Qui</th><th>Détail</th><th class="num">Montant</th></tr>
+        ${hist.length? hist.map(h=>`<tr>
+          <td>${frDate(h.date)}</td>
+          <td><span class="badge ${h.type==='Tournée'?'blue':'ok'}">${h.type}</span></td>
+          <td>${esc(h.label)}</td><td class="muted">${esc(h.detail)}</td>
+          <td class="num"><strong>${fcfa(h.montant)}</strong></td></tr>`).join('')
+          : '<tr><td colspan="5" class="center muted">Aucune vente enregistrée.</td></tr>'}
+      </table></div>
+    </div>`;
+}
+
+/* ---- ÉTAPE A : Chargement du véhicule (départ) ---- */
+function openLoadModal(){
+  if(!state.drivers.length){ err('Ajoutez d\'abord un livreur (onglet Livreurs).'); return; }
+  if(!state.products.length){ err('Ajoutez d\'abord des boissons.'); return; }
+  openModal(`
+    <h3>🌅 Chargement du véhicule</h3>
+    <form onsubmit="saveLoad(event)">
+      <div class="field"><label>Livreur *</label><select id="loadDriver" onchange="loadShowVehicle()" required>
+        <option value="">— Choisir —</option>${driverOptions()}</select></div>
+      <div class="field"><label>Véhicule</label><input id="loadVehicle" readonly placeholder="(assigné au livreur)"></div>
+      <label>Produits chargés *</label>
+      <div id="loadItems"></div>
+      <button type="button" class="btn ghost sm" onclick="loadAddRow()">➕ Ajouter un produit</button>
+      <p class="muted" style="margin-top:8px">Le stock du dépôt sera <strong>débité immédiatement</strong>. Heure de départ enregistrée.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Valider le départ</button>
+      </div>
+    </form>`);
+  loadAddRow();
+}
+function loadShowVehicle(){ const d=findDriver(val('loadDriver')); $('loadVehicle').value = d? (d.vehiculeNom||'— non assigné —') : ''; }
+function loadAddRow(){
+  const div=document.createElement('div');
+  div.className='tour-item-row';
+  div.innerHTML=`
+    <div><select class="ti-prod">${productOptions()}</select></div>
+    <div><input class="ti-qte" type="number" min="1" placeholder="Qté"></div>
+    <button type="button" class="icon-btn" onclick="this.parentNode.remove()">✖️</button>`;
+  $('loadItems').appendChild(div);
+}
+async function saveLoad(e){
+  e.preventDefault();
+  const d=findDriver(val('loadDriver'));
+  if(!d){ err('Choisissez un livreur.'); return; }
+  const rows=[...document.querySelectorAll('#loadItems .tour-item-row')];
+  const items=[]; const seen=new Set();
+  for(const row of rows){
+    const pid=row.querySelector('.ti-prod').value;
+    const qte=Number(row.querySelector('.ti-qte').value)||0;
+    if(qte<=0) continue;
+    if(seen.has(pid)){ err('Produit en double dans la liste.'); return; }
+    seen.add(pid);
+    const p=findProduct(pid);
+    if(!p){ err('Produit invalide.'); return; }
+    if(qte>(Number(p.stock)||0)){ err(`Stock insuffisant pour ${p.nom} (dispo ${nb(p.stock)}).`); return; }
+    items.push({ productId:p.id, nom:p.nom, unite:p.unite||'', prixVente:Number(p.prixVente)||0, quantiteChargee:qte });
+  }
+  if(!items.length){ err('Ajoutez au moins un produit avec une quantité.'); return; }
+  try{
+    const batch=db.batch();
+    const ref=db.collection('tours').doc();
+    batch.set(ref,{ driverId:d.id, driverNom:`${d.prenom||''} ${d.nom}`.trim(),
+      vehiculeNom:d.vehiculeNom||null, status:'en_cours',
+      dateDepart:new Date().toISOString(), items, createdAt:ts() });
+    items.forEach(it=> batch.update(db.collection('products').doc(it.productId), { stock:inc(-it.quantiteChargee) }));
+    await batch.commit();
+    ok('Tournée démarrée, stock débité.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+async function cancelTour(id){
+  const t=state.tours.find(x=>x.id===id);
+  if(!t || !confirm('Annuler cette tournée ? Le stock chargé sera réintégré.')) return;
+  try{
+    const batch=db.batch();
+    (t.items||[]).forEach(it=> batch.update(db.collection('products').doc(it.productId), { stock:inc(it.quantiteChargee) }));
+    batch.delete(db.collection('tours').doc(id));
+    await batch.commit();
+    ok('Tournée annulée, stock réintégré.');
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* ---- ÉTAPE B : Retour du livreur (soir) ---- */
+function openReturnModal(id){
+  const t=state.tours.find(x=>x.id===id); if(!t){ err('Tournée introuvable.'); return; }
+  openModal(`
+    <h3>🌙 Retour de ${esc(t.driverNom)}</h3>
+    <p class="muted">Saisissez les quantités <strong>invendues rapportées</strong>. Le reste est considéré vendu.</p>
+    <div class="ret-row"><span class="h">Produit</span><span class="h center">Chargé</span><span class="h center">Invendu</span><span class="h right">Vendu</span></div>
+    <div id="retItems">
+      ${(t.items||[]).map((it,i)=>`
+        <div class="ret-row" data-i="${i}">
+          <span>${esc(it.nom)}</span>
+          <span class="center">${nb(it.quantiteChargee)}</span>
+          <span><input class="ret-qte" type="number" min="0" max="${it.quantiteChargee}" value="0" data-prix="${it.prixVente}" data-charge="${it.quantiteChargee}" oninput="computeReturn('${id}')"></span>
+          <span class="right vendu">${nb(it.quantiteChargee)}</span>
+        </div>`).join('')}
+    </div>
+    <hr style="border:none;border-top:1px solid var(--bord);margin:12px 0">
+    <div class="grid2">
+      <div class="field"><label>Montant attendu</label><input id="retAttendu" readonly></div>
+      <div class="field"><label>Montant réellement encaissé (FCFA) *</label><input id="retEncaisse" type="number" min="0" required></div>
+    </div>
+    <div class="field"><label>Date comptable</label><input id="retDate" type="date" value="${todayYMD()}"></div>
+    <p class="muted">Les invendus seront <strong>réintégrés au stock</strong>. Le chiffre encaissé compte pour le salaire du livreur.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button type="button" class="btn green" onclick="saveReturn('${id}')">Valider le retour</button>
+    </div>`);
+  computeReturn(id);
+}
+function computeReturn(id){
+  let attendu=0;
+  document.querySelectorAll('#retItems .ret-row').forEach(row=>{
+    const inp=row.querySelector('.ret-qte');
+    const charge=Number(inp.dataset.charge)||0, prix=Number(inp.dataset.prix)||0;
+    let ret=Number(inp.value)||0; if(ret<0)ret=0; if(ret>charge){ret=charge;inp.value=charge;}
+    const vendu=charge-ret;
+    row.querySelector('.vendu').textContent=nb(vendu);
+    attendu += vendu*prix;
+  });
+  $('retAttendu').value = attendu;
+  const enc=$('retEncaisse'); if(enc && !enc.dataset.touched) enc.value=attendu;
+  if(enc) enc.oninput=()=>enc.dataset.touched='1';
+}
+async function saveReturn(id){
+  const t=state.tours.find(x=>x.id===id); if(!t) return;
+  const rows=[...document.querySelectorAll('#retItems .ret-row')];
+  const items=(t.items||[]).map((it,i)=>{
+    const ret=Number(rows[i].querySelector('.ret-qte').value)||0;
+    const retClamped=Math.min(Math.max(0,ret),it.quantiteChargee);
+    return {...it, quantiteRetournee:retClamped, quantiteVendue:it.quantiteChargee-retClamped};
+  });
+  const attendu=items.reduce((s,it)=>s+it.quantiteVendue*it.prixVente,0);
+  const encaisse=numv('retEncaisse');
+  if(encaisse<0){ err('Montant encaissé invalide.'); return; }
+  try{
+    const batch=db.batch();
+    batch.update(db.collection('tours').doc(id), {
+      status:'termine', items, dateRetour:new Date().toISOString(),
+      dateComptable:val('retDate')||todayYMD(), montantAttendu:attendu, montantEncaisse:encaisse });
+    items.forEach(it=>{ if(it.quantiteRetournee>0) batch.update(db.collection('products').doc(it.productId), { stock:inc(it.quantiteRetournee) }); });
+    await batch.commit();
+    ok('Retour validé. Invendus réintégrés.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* ---- ÉTAPE C : Vente directe au dépôt ---- */
+function openDirectSaleModal(){
+  if(!state.products.length){ err('Ajoutez d\'abord des boissons.'); return; }
+  openModal(`
+    <h3>🛒 Vente directe au dépôt</h3>
+    <form onsubmit="saveDirectSale(event)">
+      <div class="field"><label>Client</label><input id="dsClient" placeholder="Nom du client (facultatif)"></div>
+      <div class="field"><label>Boisson *</label><select id="dsProd" onchange="dsFill()" required>${productOptions()}</select></div>
+      <div class="grid2">
+        <div class="field"><label>Quantité *</label><input id="dsQte" type="number" min="1" oninput="dsFill(true)" required></div>
+        <div class="field"><label>Montant encaissé (FCFA) *</label><input id="dsMontant" type="number" min="0" required></div>
+      </div>
+      <div class="field"><label>Date</label><input id="dsDate" type="date" value="${todayYMD()}"></div>
+      <p class="muted">Le stock sera <strong>débité immédiatement</strong>.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Enregistrer la vente</button>
+      </div>
+    </form>`);
+}
+function dsFill(force){
+  const p=findProduct(val('dsProd')); const q=numv('dsQte');
+  const mEl=$('dsMontant');
+  if(p && q>0 && (force || !mEl.value)) mEl.value = q*(Number(p.prixVente)||0);
+}
+async function saveDirectSale(e){
+  e.preventDefault();
+  const p=findProduct(val('dsProd')); const q=numv('dsQte');
+  if(!p||q<=0){ err('Sélection invalide.'); return; }
+  if(q>(Number(p.stock)||0)){ err(`Stock insuffisant (dispo ${nb(p.stock)}).`); return; }
+  try{
+    const batch=db.batch();
+    const ref=db.collection('directSales').doc();
+    batch.set(ref,{ client:val('dsClient')||'Client', productId:p.id, productNom:p.nom,
+      quantite:q, montant:numv('dsMontant'), date:val('dsDate')||todayYMD(), createdAt:ts() });
+    batch.update(db.collection('products').doc(p.id), { stock:inc(-q) });
+    await batch.commit();
+    ok('Vente directe enregistrée.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* =======================================================================
+   LIVREURS — gestion + tournées + paie
+   ======================================================================= */
+function renderLivreurs(){
+  const sec=$('section-livreurs'); if(!sec) return;
+  if(!sec.dataset.init){
+    const now=new Date();
+    sec.dataset.py=now.getFullYear(); sec.dataset.pm=now.getMonth()+1;
+    sec.dataset.pq=now.getDate()<=15?1:2; sec.dataset.init='1';
+  }
+  const py=+sec.dataset.py, pm=+sec.dataset.pm, pq=+sec.dataset.pq;
+  const r=quinzaineRange(py,pm,pq);
+
+  const paie = state.drivers.map(d=>{
+    const ca=driverSalesInRange(d.id,r);
+    const sal=Math.round(ca*0.02);
+    const rec=payrollDone(d.id,py,pm,pq);
+    return { d, ca, sal, paid:!!rec, payrollId: rec?rec.id:null };
+  });
+
+  // tournées récentes
+  const recent=state.tours.filter(t=>t.status==='termine')
+    .sort((a,b)=>(b.dateComptable||'').localeCompare(a.dateComptable||'')).slice(0,20);
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="toolbar"><h2 style="margin:0">🚚 Livreurs</h2><span class="spacer"></span>
+        <button class="btn" onclick="openDriverModal('')">➕ Nouveau livreur</button></div>
+      <div class="table-wrap"><table>
+        <tr><th>Nom</th><th>Prénom</th><th>Véhicule assigné</th><th></th></tr>
+        ${state.drivers.length? state.drivers.map(d=>`<tr>
+          <td>${esc(d.nom)}</td><td>${esc(d.prenom||'—')}</td><td>${esc(d.vehiculeNom||'—')}</td>
+          <td class="right">
+            <button class="icon-btn" title="Modifier" onclick="openDriverModal('${d.id}')">✏️</button>
+            <button class="icon-btn" title="Supprimer" onclick="deleteDriver('${d.id}')">🗑️</button>
+          </td></tr>`).join('') : '<tr><td colspan="4" class="center muted">Aucun livreur.</td></tr>'}
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h2>💵 Paie — 2 % du chiffre de ventes</h2>
+      <div class="toolbar">
+        <select id="paieMois" onchange="setPaie()">${MOIS.map((mo,i)=>`<option value="${i+1}" ${i+1===pm?'selected':''}>${mo}</option>`).join('')}</select>
+        <select id="paieAnnee" onchange="setPaie()">${yearOptions(py)}</select>
+        <div class="pill-filter">
+          <button class="${pq===1?'active':''}" onclick="setQuinzaine(1)">1ère quinzaine (1–15)</button>
+          <button class="${pq===2?'active':''}" onclick="setQuinzaine(2)">2ème quinzaine (16–fin)</button>
+        </div>
+      </div>
+      <p class="muted">Période : du ${frDate(r.start)} au ${frDate(r.end)}</p>
+      <div class="table-wrap"><table>
+        <tr><th>Livreur</th><th class="num">Chiffre de ventes</th><th class="num">Salaire (2%)</th><th>Statut</th><th></th></tr>
+        ${paie.length? paie.map(p=>`<tr>
+          <td>${esc(p.d.prenom||'')} ${esc(p.d.nom)}</td>
+          <td class="num">${fcfa(p.ca)}</td>
+          <td class="num"><strong>${fcfa(p.sal)}</strong></td>
+          <td>${p.paid?'<span class="badge ok">Payé</span>':(p.sal>0?'<span class="badge warn">À payer</span>':'<span class="badge gray">—</span>')}</td>
+          <td class="right">
+            ${p.paid
+              ? `<button class="btn sm ghost" onclick="undoPay('${p.payrollId}')">Annuler</button>`
+              : (p.sal>0? `<button class="btn sm green" onclick="markPaid('${p.d.id}',${py},${pm},${pq})">Marquer payé</button>` : '')}
+          </td></tr>`).join('') : '<tr><td colspan="5" class="center muted">Aucun livreur.</td></tr>'}
+      </table></div>
+      <p class="muted" style="margin-top:8px">Le salaire versé est enregistré automatiquement comme <strong>dépense</strong>.</p>
+    </div>
+
+    <div class="card">
+      <h3>📜 Tournées récentes (20 dernières)</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Date</th><th>Livreur</th><th>Véhicule</th><th class="num">Attendu</th><th class="num">Encaissé</th><th class="num">Écart</th></tr>
+        ${recent.length? recent.map(t=>{
+          const ec=(Number(t.montantEncaisse)||0)-(Number(t.montantAttendu)||0);
+          return `<tr><td>${frDate(t.dateComptable)}</td><td>${esc(t.driverNom)}</td><td>${esc(t.vehiculeNom||'—')}</td>
+            <td class="num">${nb(t.montantAttendu)}</td><td class="num">${nb(t.montantEncaisse)}</td>
+            <td class="num" style="color:${ec<0?'var(--rouge)':'var(--vert)'}">${ec>0?'+':''}${nb(ec)}</td></tr>`;
+        }).join('') : '<tr><td colspan="6" class="center muted">Aucune tournée terminée.</td></tr>'}
+      </table></div>
+    </div>`;
+}
+function setPaie(){ const s=$('section-livreurs'); s.dataset.pm=val('paieMois'); s.dataset.py=val('paieAnnee'); renderLivreurs(); }
+function setQuinzaine(q){ $('section-livreurs').dataset.pq=q; renderLivreurs(); }
+
+function openDriverModal(id){
+  const d=id?findDriver(id):null;
+  openModal(`
+    <h3>${d?'✏️ Modifier':'➕ Nouveau'} livreur</h3>
+    <form onsubmit="saveDriver(event,'${id||''}')">
+      <div class="grid2">
+        <div class="field"><label>Nom *</label><input id="dNom" value="${esc(d?.nom||'')}" required></div>
+        <div class="field"><label>Prénom</label><input id="dPrenom" value="${esc(d?.prenom||'')}"></div>
+      </div>
+      <div class="field"><label>Véhicule assigné (livraison)</label>
+        <select id="dVeh"><option value="">— Aucun —</option>${vehicleOptions(d?.vehiculeId,'livraison')}</select></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Enregistrer</button>
+      </div>
+    </form>`);
+}
+async function saveDriver(e,id){
+  e.preventDefault();
+  const v=findVehicle(val('dVeh'));
+  const data={ nom:val('dNom'), prenom:val('dPrenom'), vehiculeId:v?.id||null, vehiculeNom:v?.nom||null, updatedAt:ts() };
+  if(!data.nom){ err('Le nom est obligatoire.'); return; }
+  try{
+    if(id) await db.collection('drivers').doc(id).update(data);
+    else { data.createdAt=ts(); await db.collection('drivers').add(data); }
+    ok('Livreur enregistré.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+async function deleteDriver(id){
+  const d=findDriver(id);
+  if(!confirm(`Supprimer le livreur « ${d?.prenom||''} ${d?.nom} » ? (l'historique des tournées est conservé)`)) return;
+  try{ await db.collection('drivers').doc(id).delete(); ok('Livreur supprimé.'); }
+  catch(ex){ err('Erreur : '+ex.message); }
+}
+
+async function markPaid(driverId,y,m,q){
+  const d=findDriver(driverId); const r=quinzaineRange(y,m,q);
+  const ca=driverSalesInRange(driverId,r); const sal=Math.round(ca*0.02);
+  if(sal<=0){ err('Aucun salaire à verser.'); return; }
+  if(!confirm(`Confirmer le versement de ${fcfa(sal)} à ${d?.prenom||''} ${d?.nom} ?\n(${q===1?'1ère':'2ème'} quinzaine ${MOIS[m-1]} ${y})`)) return;
+  try{
+    const pid=`${driverId}_${y}_${pad2(m)}_${q}`;
+    const expRef=db.collection('expenses').doc();
+    const batch=db.batch();
+    batch.set(expRef,{ type:'salaire', sousType:'Salaire livreur', montant:sal,
+      date:todayYMD(), description:`Salaire ${d?.prenom||''} ${d?.nom} — ${q===1?'1ère':'2ème'} quinz. ${MOIS[m-1]} ${y}`,
+      driverId, createdAt:ts() });
+    batch.set(db.collection('payrolls').doc(pid),{ driverId, driverNom:`${d?.prenom||''} ${d?.nom}`.trim(),
+      annee:y, mois:m, quinzaine:q, periodeDebut:r.start, periodeFin:r.end,
+      chiffreVentes:ca, salaire:sal, statut:'paye', datePaiement:todayYMD(), expenseId:expRef.id, createdAt:ts() });
+    await batch.commit();
+    ok('Salaire versé et enregistré en dépense.');
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+async function undoPay(payrollId){
+  const p=state.payrolls.find(x=>x.id===payrollId); if(!p) return;
+  if(!confirm('Annuler ce paiement ? La dépense associée sera supprimée.')) return;
+  try{
+    const batch=db.batch();
+    if(p.expenseId) batch.delete(db.collection('expenses').doc(p.expenseId));
+    batch.delete(db.collection('payrolls').doc(payrollId));
+    await batch.commit();
+    ok('Paiement annulé.');
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* =======================================================================
+   DÉPENSES
+   ======================================================================= */
+function renderDepenses(){
+  const sec=$('section-depenses'); if(!sec) return;
+  let list=state.expenses.slice();
+  if(depenseFilter!=='all') list=list.filter(e=>e.type===depenseFilter);
+  list.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).splice(60);
+
+  const now=new Date(); const f=financials(monthRange(now.getFullYear(),now.getMonth()+1));
+  const totalMois=f.depGen+f.depVeh+f.salaires;
+
+  const typeLabel=t=>({generale:'Générale',vehicule:'Véhicule',salaire:'Salaire'}[t]||t);
+  const typeBadge=t=>({generale:'blue',vehicule:'warn',salaire:'gray'}[t]||'gray');
+
+  sec.innerHTML=`
+    <div class="stats" style="margin-bottom:16px">
+      <div class="stat"><div class="lbl">Dépenses générales (mois)</div><div class="val">${nb(f.depGen)}</div></div>
+      <div class="stat orange"><div class="lbl">Dépenses véhicules (mois)</div><div class="val">${nb(f.depVeh)}</div></div>
+      <div class="stat purple"><div class="lbl">Salaires (mois)</div><div class="val">${nb(f.salaires)}</div></div>
+      <div class="stat red"><div class="lbl">Total dépenses du mois</div><div class="val">${nb(totalMois)}</div></div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2 style="margin:0">💸 Dépenses</h2><span class="spacer"></span>
+        <button class="btn" onclick="openExpenseGenModal()">➕ Dépense générale</button>
+        <button class="btn orange" onclick="openExpenseVehModal()">🚐 Dépense véhicule</button>
+      </div>
+      <div class="pill-filter" style="margin-bottom:10px">
+        <button class="${depenseFilter==='all'?'active':''}" onclick="depenseFilter='all';renderDepenses()">Toutes</button>
+        <button class="${depenseFilter==='generale'?'active':''}" onclick="depenseFilter='generale';renderDepenses()">Générales</button>
+        <button class="${depenseFilter==='vehicule'?'active':''}" onclick="depenseFilter='vehicule';renderDepenses()">Véhicules</button>
+        <button class="${depenseFilter==='salaire'?'active':''}" onclick="depenseFilter='salaire';renderDepenses()">Salaires</button>
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>Date</th><th>Type</th><th>Catégorie</th><th>Description</th><th>Véhicule</th><th class="num">Montant</th><th></th></tr>
+        ${list.length? list.map(e=>`<tr>
+          <td>${frDate(e.date)}</td>
+          <td><span class="badge ${typeBadge(e.type)}">${typeLabel(e.type)}</span></td>
+          <td>${esc(e.sousType||'—')}</td>
+          <td class="muted">${esc(e.description||'')}</td>
+          <td>${esc(e.vehiculeNom||'—')}</td>
+          <td class="num"><strong>${fcfa(e.montant)}</strong></td>
+          <td class="right"><button class="icon-btn" title="Supprimer" onclick="deleteExpense('${e.id}','${e.type}')">🗑️</button></td>
+        </tr>`).join('') : '<tr><td colspan="7" class="center muted">Aucune dépense.</td></tr>'}
+      </table></div>
+    </div>`;
+}
+function openExpenseGenModal(){
+  openModal(`
+    <h3>➕ Dépense générale</h3>
+    <form onsubmit="saveExpenseGen(event)">
+      <div class="field"><label>Catégorie *</label>
+        <select id="egCat">${CATEGORIES_DEP_GEN.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="grid2">
+        <div class="field"><label>Montant (FCFA) *</label><input id="egMontant" type="number" min="0" required></div>
+        <div class="field"><label>Date</label><input id="egDate" type="date" value="${todayYMD()}"></div>
+      </div>
+      <div class="field"><label>Description</label><input id="egDesc" placeholder="Détail (facultatif)"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Enregistrer</button>
+      </div>
+    </form>`);
+}
+async function saveExpenseGen(e){
+  e.preventDefault();
+  if(numv('egMontant')<=0){ err('Montant invalide.'); return; }
+  try{
+    await db.collection('expenses').add({ type:'generale', sousType:val('egCat'),
+      montant:numv('egMontant'), date:val('egDate')||todayYMD(), description:val('egDesc'), createdAt:ts() });
+    ok('Dépense enregistrée.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+function openExpenseVehModal(presetVehId){
+  if(!state.vehicles.length){ err('Ajoutez d\'abord un véhicule (onglet Véhicules).'); return; }
+  openModal(`
+    <h3>🚐 Dépense véhicule</h3>
+    <form onsubmit="saveExpenseVeh(event)">
+      <div class="field"><label>Véhicule *</label><select id="evVeh" required>${vehicleOptions(presetVehId)}</select></div>
+      <div class="field"><label>Type de dépense *</label>
+        <select id="evType">${SOUS_TYPES_VEH.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="grid2">
+        <div class="field"><label>Montant (FCFA) *</label><input id="evMontant" type="number" min="0" required></div>
+        <div class="field"><label>Date</label><input id="evDate" type="date" value="${todayYMD()}"></div>
+      </div>
+      <div class="field"><label>Description</label><input id="evDesc" placeholder="Détail (facultatif)"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Enregistrer</button>
+      </div>
+    </form>`);
+}
+async function saveExpenseVeh(e){
+  e.preventDefault();
+  const v=findVehicle(val('evVeh'));
+  if(!v){ err('Choisissez un véhicule.'); return; }
+  if(numv('evMontant')<=0){ err('Montant invalide.'); return; }
+  try{
+    await db.collection('expenses').add({ type:'vehicule', sousType:val('evType'),
+      vehiculeId:v.id, vehiculeNom:v.nom, vehiculeUsage:v.usage,
+      montant:numv('evMontant'), date:val('evDate')||todayYMD(), description:val('evDesc'), createdAt:ts() });
+    ok('Dépense véhicule enregistrée.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+async function deleteExpense(id,type){
+  if(type==='salaire'){ err('Annulez plutôt le paiement depuis l\'onglet Livreurs → Paie.'); return; }
+  if(!confirm('Supprimer cette dépense ?')) return;
+  try{ await db.collection('expenses').doc(id).delete(); ok('Dépense supprimée.'); }
+  catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* =======================================================================
+   VÉHICULES
+   ======================================================================= */
+function renderVehicules(){
+  const sec=$('section-vehicules'); if(!sec) return;
+  const totalVeh=id=>state.expenses.filter(e=>e.type==='vehicule'&&e.vehiculeId===id).reduce((s,e)=>s+(Number(e.montant)||0),0);
+  const usageLabel=u=>u==='livraison'?'Livraison (bars en ville)':'Ravitaillement dépôt';
+
+  sec.innerHTML=`
+    <div class="card">
+      <div class="toolbar"><h2 style="margin:0">🚐 Véhicules</h2><span class="spacer"></span>
+        <button class="btn" onclick="openVehicleModal('')">➕ Nouveau véhicule</button></div>
+      <div class="table-wrap"><table>
+        <tr><th>Nom</th><th>Usage</th><th>Immatriculation</th><th class="num">Total dépenses</th><th></th></tr>
+        ${state.vehicles.length? state.vehicles.map(v=>`<tr>
+          <td><strong>${esc(v.nom)}</strong></td>
+          <td><span class="badge ${v.usage==='livraison'?'blue':'warn'}">${usageLabel(v.usage)}</span></td>
+          <td>${esc(v.immatriculation||'—')}</td>
+          <td class="num">${fcfa(totalVeh(v.id))}</td>
+          <td class="right">
+            <button class="btn sm orange" onclick="openExpenseVehModal('${v.id}')">+ Dépense</button>
+            <button class="icon-btn" title="Modifier" onclick="openVehicleModal('${v.id}')">✏️</button>
+            <button class="icon-btn" title="Supprimer" onclick="deleteVehicle('${v.id}')">🗑️</button>
+          </td></tr>`).join('') : '<tr><td colspan="5" class="center muted">Aucun véhicule. Ajoutez vos camions, canters et véhicules de livraison.</td></tr>'}
+      </table></div>
+      <p class="muted" style="margin-top:8px"><strong>Livraison</strong> = tournées des bars en ville. <strong>Ravitaillement</strong> = camion / canter qui approvisionnent le dépôt.</p>
+    </div>
+
+    <div class="card">
+      <h3>📜 Dépenses des véhicules (récentes)</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Date</th><th>Véhicule</th><th>Type</th><th>Description</th><th class="num">Montant</th></tr>
+        ${(()=>{ const l=state.expenses.filter(e=>e.type==='vehicule').sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,30);
+          return l.length? l.map(e=>`<tr><td>${frDate(e.date)}</td><td>${esc(e.vehiculeNom)}</td><td>${esc(e.sousType)}</td>
+            <td class="muted">${esc(e.description||'')}</td><td class="num">${fcfa(e.montant)}</td></tr>`).join('')
+            : '<tr><td colspan="5" class="center muted">Aucune dépense véhicule.</td></tr>'; })()}
+      </table></div>
+    </div>`;
+}
+function openVehicleModal(id){
+  const v=id?findVehicle(id):null;
+  openModal(`
+    <h3>${v?'✏️ Modifier':'➕ Nouveau'} véhicule</h3>
+    <form onsubmit="saveVehicle(event,'${id||''}')">
+      <div class="field"><label>Nom / désignation *</label><input id="vNom" value="${esc(v?.nom||'')}" placeholder="Camion bleu, Canter, Moto 1…" required></div>
+      <div class="field"><label>Usage *</label>
+        <select id="vUsage">
+          <option value="livraison" ${v?.usage==='livraison'?'selected':''}>Livraison (tournées bars en ville)</option>
+          <option value="ravitaillement" ${v?.usage==='ravitaillement'?'selected':''}>Ravitaillement dépôt (camion, canter)</option>
+        </select></div>
+      <div class="field"><label>Immatriculation</label><input id="vImmat" value="${esc(v?.immatriculation||'')}"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn green">Enregistrer</button>
+      </div>
+    </form>`);
+}
+async function saveVehicle(e,id){
+  e.preventDefault();
+  const data={ nom:val('vNom'), usage:val('vUsage'), immatriculation:val('vImmat'), updatedAt:ts() };
+  if(!data.nom){ err('Le nom est obligatoire.'); return; }
+  try{
+    if(id) await db.collection('vehicles').doc(id).update(data);
+    else { data.createdAt=ts(); await db.collection('vehicles').add(data); }
+    ok('Véhicule enregistré.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+async function deleteVehicle(id){
+  const v=findVehicle(id);
+  if(!confirm(`Supprimer le véhicule « ${v?.nom} » ?`)) return;
+  try{ await db.collection('vehicles').doc(id).delete(); ok('Véhicule supprimé.'); }
+  catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* =======================================================================
+   RAPPORTS & COMPTABILITÉ
+   ======================================================================= */
+function yearOptions(sel){
+  const y=new Date().getFullYear(); let o='';
+  for(let i=y+1;i>=y-5;i--) o+=`<option value="${i}" ${i==sel?'selected':''}>${i}</option>`;
+  return o;
+}
+function renderRapports(){
+  const sec=$('section-rapports'); if(!sec) return;
+  if(!sec.dataset.init){ const n=new Date(); sec.dataset.ry=n.getFullYear(); sec.dataset.rm=n.getMonth()+1; sec.dataset.init='1'; }
+  const ry=+sec.dataset.ry, rm=+sec.dataset.rm;
+  const fm=financials(monthRange(ry,rm));
+  const fa=financials({start:`${ry}-01-01`,end:`${ry}-12-31`});
+
+  // données mensuelles pour graphiques
+  const months=[]; for(let m=1;m<=12;m++) months.push(financials(monthRange(ry,m)));
+
+  // salaires quinzaine du mois sélectionné
+  const q1=quinzaineRange(ry,rm,1), q2=quinzaineRange(ry,rm,2);
+  const salRows=state.drivers.map(d=>({
+    nom:`${d.prenom||''} ${d.nom}`.trim(),
+    ca1:driverSalesInRange(d.id,q1), ca2:driverSalesInRange(d.id,q2)
+  })).filter(x=>x.ca1>0||x.ca2>0);
+
+  sec.innerHTML=`
+    <div class="card no-print">
+      <div class="toolbar">
+        <h2 style="margin:0">📈 Rapports & comptabilité</h2><span class="spacer"></span>
+        <select id="repMois" onchange="setRep()">${MOIS.map((mo,i)=>`<option value="${i+1}" ${i+1===rm?'selected':''}>${mo}</option>`).join('')}</select>
+        <select id="repAnnee" onchange="setRep()">${yearOptions(ry)}</select>
+        <button class="btn green" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🧾 Récapitulatif mensuel — ${MOIS[rm-1]} ${ry}</h2>
+      <div class="table-wrap"><table>
+        <tr><th>Poste</th><th class="num">Montant (FCFA)</th></tr>
+        <tr><td>Ventes (tournées)</td><td class="num">${nb(fm.ventesTours)}</td></tr>
+        <tr><td>Ventes directes</td><td class="num">${nb(fm.ventesDirectes)}</td></tr>
+        <tr style="font-weight:700"><td>Chiffre d'affaires total</td><td class="num">${nb(fm.ventes)}</td></tr>
+        <tr><td>− Achats marchandises (réappro)</td><td class="num">${nb(fm.achats)}</td></tr>
+        <tr><td>− Dépenses générales</td><td class="num">${nb(fm.depGen)}</td></tr>
+        <tr><td>− Dépenses véhicules</td><td class="num">${nb(fm.depVeh)}</td></tr>
+        <tr><td>− Salaires livreurs</td><td class="num">${nb(fm.salaires)}</td></tr>
+        <tr style="font-weight:800;font-size:16px;background:${fm.benefice>=0?'#e8f6ee':'#fdecea'}">
+          <td>= Bénéfice net</td><td class="num">${fcfa(fm.benefice)}</td></tr>
+      </table></div>
+    </div>
+
+    ${salRows.length?`<div class="card">
+      <h3>💵 Salaires par quinzaine — ${MOIS[rm-1]} ${ry}</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Livreur</th><th class="num">Ventes 1–15</th><th class="num">Salaire 1ère</th><th class="num">Ventes 16–fin</th><th class="num">Salaire 2ème</th></tr>
+        ${salRows.map(s=>`<tr><td>${esc(s.nom)}</td>
+          <td class="num">${nb(s.ca1)}</td><td class="num"><strong>${nb(Math.round(s.ca1*0.02))}</strong></td>
+          <td class="num">${nb(s.ca2)}</td><td class="num"><strong>${nb(Math.round(s.ca2*0.02))}</strong></td></tr>`).join('')}
+      </table></div>
+    </div>`:''}
+
+    <div class="card">
+      <h2>📅 Bilan annuel ${ry}</h2>
+      <div class="stats" style="margin-bottom:14px">
+        <div class="stat green"><div class="lbl">CA total</div><div class="val">${nb(fa.ventes)}</div></div>
+        <div class="stat red"><div class="lbl">Dépenses + achats</div><div class="val">${nb(fa.achats+fa.depGen+fa.depVeh+fa.salaires)}</div></div>
+        <div class="stat ${fa.benefice>=0?'':'red'}"><div class="lbl">Bénéfice net annuel</div><div class="val">${nb(fa.benefice)}</div></div>
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>Mois</th><th class="num">Ventes</th><th class="num">Achats</th><th class="num">Dépenses</th><th class="num">Salaires</th><th class="num">Bénéfice</th></tr>
+        ${months.map((f,i)=>`<tr><td>${MOIS[i]}</td>
+          <td class="num">${nb(f.ventes)}</td><td class="num">${nb(f.achats)}</td>
+          <td class="num">${nb(f.depGen+f.depVeh)}</td><td class="num">${nb(f.salaires)}</td>
+          <td class="num" style="color:${f.benefice<0?'var(--rouge)':'var(--vert)'}">${nb(f.benefice)}</td></tr>`).join('')}
+        <tr style="font-weight:800;background:var(--gris-clair)"><td>TOTAL ${ry}</td>
+          <td class="num">${nb(fa.ventes)}</td><td class="num">${nb(fa.achats)}</td>
+          <td class="num">${nb(fa.depGen+fa.depVeh)}</td><td class="num">${nb(fa.salaires)}</td>
+          <td class="num">${nb(fa.benefice)}</td></tr>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Ventes & dépenses par mois — ${ry}</h3>
+      <div class="chart-box"><canvas id="chartBar"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>📈 Bénéfice net par mois — ${ry}</h3>
+      <div class="chart-box"><canvas id="chartLine"></canvas></div>
+    </div>`;
+
+  drawCharts(months);
+}
+function setRep(){ const s=$('section-rapports'); s.dataset.rm=val('repMois'); s.dataset.ry=val('repAnnee'); renderRapports(); }
+
+function drawCharts(months){
+  if(typeof Chart==='undefined') return;
+  const labels=MOIS.map(m=>m.slice(0,3));
+  if(chartBar){chartBar.destroy();chartBar=null;}
+  if(chartLine){chartLine.destroy();chartLine=null;}
+  const bar=$('chartBar'), line=$('chartLine');
+  if(bar) chartBar=new Chart(bar,{ type:'bar',
+    data:{ labels, datasets:[
+      { label:'Ventes', data:months.map(f=>f.ventes), backgroundColor:'#1e8449' },
+      { label:'Dépenses+Achats', data:months.map(f=>f.achats+f.depGen+f.depVeh+f.salaires), backgroundColor:'#c0392b' }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ tooltip:{callbacks:{label:c=>c.dataset.label+': '+fcfa(c.parsed.y)}} },
+      scales:{ y:{ ticks:{ callback:v=>nb(v) } } } } });
+  if(line) chartLine=new Chart(line,{ type:'line',
+    data:{ labels, datasets:[{ label:'Bénéfice net', data:months.map(f=>f.benefice),
+      borderColor:'#0b5394', backgroundColor:'rgba(11,83,148,.15)', fill:true, tension:.3 }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ tooltip:{callbacks:{label:c=>'Bénéfice: '+fcfa(c.parsed.y)}} },
+      scales:{ y:{ ticks:{ callback:v=>nb(v) } } } } });
+}
+
+/* =======================================================================
+   DÉMARRAGE
+   ======================================================================= */
+window.addEventListener('DOMContentLoaded', startApp);
+</script>
+</body>
+</html>
