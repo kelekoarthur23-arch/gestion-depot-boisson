@@ -229,11 +229,12 @@ let venteFilter = 'all';
 
 const state = {
   user:null, products:[], drivers:[], vehicles:[],
-  stockEntries:[], tours:[], directSales:[], expenses:[], payrolls:[]
+  stockEntries:[], tours:[], directSales:[], expenses:[], payrolls:[], casses:[]
 };
 
 const CATEGORIES_DEP_GEN = ['Eau','Électricité','Divers'];
 const SOUS_TYPES_VEH = ['Carburant','Entretien / Réparation','Immatriculation'];
+const CASSE_MOTIFS = ['Chute / manipulation','Casse au transport','Casse au dépôt','Bouteille défectueuse','Retour client','Péremption','Autre'];
 
 /* =======================================================================
    OUTILS
@@ -328,7 +329,7 @@ function doLogout(){ if(confirm('Se déconnecter ?')) auth.signOut(); }
    ======================================================================= */
 function startListeners(){
   stopListeners();
-  const cols = ['products','drivers','vehicles','stockEntries','tours','directSales','expenses','payrolls'];
+  const cols = ['products','drivers','vehicles','stockEntries','tours','directSales','expenses','payrolls','casses'];
   cols.forEach(col=>{
     const u = db.collection(col).onSnapshot(snap=>{
       state[col] = snap.docs.map(d=>({id:d.id, ...d.data()}));
@@ -410,8 +411,18 @@ function financials(r){
   const depVeh = state.expenses.filter(x=>x.type==='vehicule' && inRange(x.date,r))
     .reduce((s,x)=>s+(Number(x.montant)||0),0);
   const salaires = exp('salaire');
+  // Valeur des boissons cassées (Qté × prix d'achat figé). Suivi informatif :
+  // le coût d'achat est DÉJÀ compté dans « achats », donc on ne la soustrait
+  // PAS une 2ᵉ fois du bénéfice (sinon la perte serait comptée en double).
+  const casse = state.casses.filter(c=>inRange(c.date,r))
+    .reduce((s,c)=>s+casseValeur(c),0);
   const benefice = ventes - achats - depGen - depVeh - salaires;
-  return { ventes, ventesTours, ventesDirectes, achats, depGen, depVeh, salaires, benefice };
+  return { ventes, ventesTours, ventesDirectes, achats, depGen, depVeh, salaires, casse, benefice };
+}
+// Valeur figée d'une casse : champ « valeur » si présent, sinon Qté × prix_achat.
+function casseValeur(c){
+  if(c && c.valeur!=null) return Number(c.valeur)||0;
+  return (Number(c?.quantite)||0) * (Number(c?.prix_achat)||0);
 }
 
 /* =======================================================================
@@ -490,6 +501,7 @@ function renderStocks(){
     .sort((a,b)=>(a.categorie||'').localeCompare(b.categorie||'')||(a.nom||'').localeCompare(b.nom||''));
 
   const entries = state.stockEntries.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,25);
+  const cassesList = state.casses.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,25);
 
   sec.innerHTML = `
     <div class="card">
@@ -497,6 +509,7 @@ function renderStocks(){
         <h2 style="margin:0">📦 Catalogue & stock</h2>
         <span class="spacer"></span>
         <button class="btn green" onclick="openStockEntryModal()">⬇️ Réapprovisionnement</button>
+        <button class="btn red" onclick="openCasseModal()">💔 Signaler une casse</button>
         <button class="btn" onclick="openProductModal('')">➕ Nouvelle boisson</button>
       </div>
       <input type="search" placeholder="🔎 Rechercher une boisson ou une catégorie…" value="${esc(productFilter)}"
@@ -530,6 +543,20 @@ function renderStocks(){
           <td class="num">${nb(e.prixAchat)}</td><td class="num">${fcfa(e.montant)}</td><td>${esc(e.vehiculeNom||'—')}</td></tr>`).join('')
           : '<tr><td colspan="6" class="center muted">Aucun réapprovisionnement enregistré.</td></tr>'}
       </table></div>
+    </div>
+
+    <div class="card">
+      <h3>💔 Casses récentes (boissons cassées — 25 dernières)</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Date</th><th>Boisson</th><th class="num">Quantité</th><th>Motif</th><th class="num">Prix achat</th><th class="num">Valeur perte</th><th></th></tr>
+        ${cassesList.length? cassesList.map(c=>`<tr>
+          <td>${frDate(c.date)}</td><td>${esc(c.nom_boisson)}</td><td class="num">${nb(c.quantite)}</td>
+          <td class="muted">${esc(c.motif||'—')}</td><td class="num">${nb(c.prix_achat)}</td>
+          <td class="num"><strong>${fcfa(casseValeur(c))}</strong></td>
+          <td class="right"><button class="icon-btn" title="Annuler cette casse (réintègre le stock)" onclick="deleteCasse('${c.id}')">↩️</button></td></tr>`).join('')
+          : '<tr><td colspan="7" class="center muted">Aucune casse enregistrée. 👍</td></tr>'}
+      </table></div>
+      <p class="muted" style="margin-top:8px">La valeur de la casse est figée au prix d'achat du jour. Elle est suivie ici et dans les onglets <strong>Dépenses</strong> et <strong>Rapports</strong> (sans être recomptée dans le bénéfice).</p>
     </div>`;
 }
 
@@ -618,6 +645,103 @@ async function saveStockEntry(e){
     batch.update(db.collection('products').doc(p.id), { stock:inc(qte) });
     await batch.commit();
     ok('Stock réapprovisionné.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+
+/* =======================================================================
+   CASSES — Boissons cassées (sortie de stock + suivi de la perte)
+   ======================================================================= */
+function openCasseModal(presetProdId){
+  if(!state.products.length){ err('Ajoutez d\'abord des boissons au catalogue.'); return; }
+  openModal(`
+    <h3>💔 Signaler une casse</h3>
+    <form onsubmit="saveCasse(event)">
+      <div class="field"><label>Boisson *</label>
+        <select id="csProd" onchange="csInfo()" required>${productOptions(presetProdId)}</select></div>
+      <div class="grid2">
+        <div class="field"><label>Quantité cassée *</label><input id="csQte" type="number" min="1" oninput="csInfo()" required></div>
+        <div class="field"><label>Date</label><input id="csDate" type="date" value="${todayYMD()}"></div>
+      </div>
+      <div class="field"><label>Motif *</label>
+        <input id="csMotif" list="csMotifList" placeholder="Chute, transport, casse au dépôt…" required>
+        <datalist id="csMotifList">${CASSE_MOTIFS.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></div>
+      <p class="muted" id="csInfo"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" onclick="closeModal()">Annuler</button>
+        <button type="submit" class="btn red">Enregistrer la casse</button>
+      </div>
+    </form>`);
+  csInfo();
+}
+// Affiche stock disponible, prix d'achat figé et valeur de la perte en direct.
+function csInfo(){
+  const box=$('csInfo'); if(!box) return;
+  const p=findProduct(val('csProd')); if(!p){ box.textContent=''; return; }
+  const qte=numv('csQte'), stock=Number(p.stock)||0, prix=Number(p.prixAchat)||0;
+  let msg=`Stock actuel : <strong>${nb(stock)} ${esc(p.unite||'')}</strong> · Prix d'achat : ${fcfa(prix)}`;
+  if(qte>0) msg+=` · Valeur de la perte : <strong>${fcfa(qte*prix)}</strong>`;
+  if(qte>stock) msg+=' · <span style="color:var(--rouge)">⚠️ supérieur au stock disponible !</span>';
+  box.innerHTML=msg;
+}
+// Enregistre la casse de façon ATOMIQUE (runTransaction) :
+//   A) décrémente le stock de la boisson  B) crée le document dans « casses »
+//   La valeur (Qté × prix d'achat) est FIGÉE au moment de la casse.
+async function saveCasse(e){
+  e.preventDefault();
+  const p=findProduct(val('csProd'));
+  const qte=numv('csQte');
+  const motif=val('csMotif');
+  const date=val('csDate')||todayYMD();
+  if(!p){ err('Sélectionnez une boisson.'); return; }
+  if(qte<=0){ err('Quantité invalide.'); return; }
+  if(!motif){ err('Indiquez le motif de la casse.'); return; }
+  try{
+    await db.runTransaction(async tx=>{
+      const prodRef=db.collection('products').doc(p.id);
+      const snap=await tx.get(prodRef);                 // lecture AVANT toute écriture
+      if(!snap.exists) throw new Error('Boisson introuvable (supprimée ?).');
+      const data=snap.data();
+      const stock=Number(data.stock)||0;
+      if(qte>stock) throw new Error(`Quantité cassée (${nb(qte)}) supérieure au stock disponible (${nb(stock)}).`);
+      const prixAchat=Number(data.prixAchat)||0;
+      const casseRef=db.collection('casses').doc();
+      // A) mise à jour du stock du dépôt
+      tx.update(prodRef, { stock: stock - qte });
+      // B) enregistrement de la perte (valeur figée pour l'historique financier)
+      tx.set(casseRef, {
+        productId:  p.id,
+        nom_boisson:data.nom || p.nom,
+        quantite:   qte,
+        motif:      motif,
+        date:       date,
+        prix_achat: prixAchat,
+        valeur:     qte * prixAchat,
+        createdAt:  ts()
+      });
+    });
+    ok('Casse enregistrée — stock mis à jour.'); closeModal();
+  }catch(ex){ err('Erreur : '+ex.message); }
+}
+// Annule une casse : supprime le document ET réintègre la quantité au stock (atomique).
+async function deleteCasse(id){
+  const c=state.casses.find(x=>x.id===id);
+  if(!c){ err('Casse introuvable.'); return; }
+  if(!confirm(`Annuler la casse de « ${c.nom_boisson} » (${nb(c.quantite)}) ?\nLe stock sera réintégré.`)) return;
+  try{
+    await db.runTransaction(async tx=>{
+      const casseRef=db.collection('casses').doc(id);
+      const csnap=await tx.get(casseRef);               // toutes les lectures d'abord
+      if(!csnap.exists) throw new Error('Casse déjà supprimée.');
+      const cd=csnap.data();
+      const prodRef=db.collection('products').doc(cd.productId);
+      const psnap=await tx.get(prodRef);
+      tx.delete(casseRef);
+      if(psnap.exists){
+        const stock=Number(psnap.data().stock)||0;
+        tx.update(prodRef, { stock: stock + (Number(cd.quantite)||0) });
+      }
+    });
+    ok('Casse annulée — stock réintégré.');
   }catch(ex){ err('Erreur : '+ex.message); }
 }
 
@@ -1046,6 +1170,7 @@ function renderDepenses(){
       <div class="stat orange"><div class="lbl">Dépenses véhicules (mois)</div><div class="val">${nb(f.depVeh)}</div></div>
       <div class="stat purple"><div class="lbl">Salaires (mois)</div><div class="val">${nb(f.salaires)}</div></div>
       <div class="stat red"><div class="lbl">Total dépenses du mois</div><div class="val">${nb(totalMois)}</div></div>
+      <div class="stat red"><div class="lbl">Pertes / casse (mois)</div><div class="val">${nb(f.casse)}</div><div class="muted">déjà incluse dans les achats</div></div>
     </div>
     <div class="card">
       <div class="toolbar"><h2 style="margin:0">💸 Dépenses</h2><span class="spacer"></span>
@@ -1258,6 +1383,7 @@ function renderRapports(){
         <tr><td>− Salaires livreurs</td><td class="num">${nb(fm.salaires)}</td></tr>
         <tr style="font-weight:800;font-size:16px;background:${fm.benefice>=0?'#e8f6ee':'#fdecea'}">
           <td>= Bénéfice net</td><td class="num">${fcfa(fm.benefice)}</td></tr>
+        <tr><td class="muted" style="font-style:italic">dont pertes / casse <span class="muted">(information — déjà incluse dans les achats, non recomptée)</span></td><td class="num muted">${nb(fm.casse)}</td></tr>
       </table></div>
     </div>
 
@@ -1279,14 +1405,16 @@ function renderRapports(){
         <div class="stat ${fa.benefice>=0?'':'red'}"><div class="lbl">Bénéfice net annuel</div><div class="val">${nb(fa.benefice)}</div></div>
       </div>
       <div class="table-wrap"><table>
-        <tr><th>Mois</th><th class="num">Ventes</th><th class="num">Achats</th><th class="num">Dépenses</th><th class="num">Salaires</th><th class="num">Bénéfice</th></tr>
+        <tr><th>Mois</th><th class="num">Ventes</th><th class="num">Achats</th><th class="num">Dépenses</th><th class="num">Salaires</th><th class="num">Casse</th><th class="num">Bénéfice</th></tr>
         ${months.map((f,i)=>`<tr><td>${MOIS[i]}</td>
           <td class="num">${nb(f.ventes)}</td><td class="num">${nb(f.achats)}</td>
           <td class="num">${nb(f.depGen+f.depVeh)}</td><td class="num">${nb(f.salaires)}</td>
+          <td class="num muted">${nb(f.casse)}</td>
           <td class="num" style="color:${f.benefice<0?'var(--rouge)':'var(--vert)'}">${nb(f.benefice)}</td></tr>`).join('')}
         <tr style="font-weight:800;background:var(--gris-clair)"><td>TOTAL ${ry}</td>
           <td class="num">${nb(fa.ventes)}</td><td class="num">${nb(fa.achats)}</td>
           <td class="num">${nb(fa.depGen+fa.depVeh)}</td><td class="num">${nb(fa.salaires)}</td>
+          <td class="num">${nb(fa.casse)}</td>
           <td class="num">${nb(fa.benefice)}</td></tr>
       </table></div>
     </div>
